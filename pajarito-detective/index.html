@@ -813,7 +813,7 @@ let actx = null;
 let muted = !!store.get('muted', false);
 function ac() {
   if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; try { actx = new AC(); } catch (e) { return null; } }
-  if (actx.state === 'suspended') actx.resume();
+  if (actx.state !== 'running') { try { actx.resume(); } catch (e) {} }
   return actx;
 }
 function chirp(t0, f1, f2, dur, vol = .18, type = 'sine') {
@@ -856,7 +856,18 @@ const sfx = {
 
 /* ---------- Sonidos de cada animal (sintetizados) ---------- */
 let bus = null, noiseBuf = null;
-function master() { const a = ac(); if (!bus) { bus = a.createGain(); bus.connect(a.destination); } return bus; }
+let animalOut = null;
+function master() {
+  const a = ac();
+  if (!bus) {
+    const comp = a.createDynamicsCompressor();
+    comp.threshold.value = -12; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = .003; comp.release.value = .15;
+    bus = a.createGain(); bus.gain.value = 1.5;
+    bus.connect(comp).connect(a.destination);
+  }
+  return bus;
+}
+const outNode = () => animalOut || master();
 function stopSounds() { if (bus) { try { bus.disconnect(); } catch (e) {} bus = null; } }
 function env(g, T, dur, vol, att, rel) {
   g.gain.setValueAtTime(0.0001, T);
@@ -880,7 +891,7 @@ function tone({ t = 0, type = 'sawtooth', f = [440], dur = .3, vol = .2, filt = 
   if (filt) { const bq = a.createBiquadFilter(); bq.type = filt; bq.frequency.value = fq; bq.Q.value = Q; last.connect(bq); last = bq; }
   if (am) { const ag = a.createGain(); ag.gain.value = 1 - am / 2; lfo(a, T, dur, amR, am / 2, ag.gain); last.connect(ag); last = ag; }
   const g = a.createGain(); env(g, T, dur, vol, att, rel);
-  last.connect(g).connect(master());
+  last.connect(g).connect(outNode());
   o.start(T); o.stop(T + dur + .05);
 }
 function hiss({ t = 0, dur = .5, vol = .2, filt = 'highpass', fq = 3000, fq2 = 0, Q = .7, att = .04, rel = .2 }) {
@@ -891,14 +902,14 @@ function hiss({ t = 0, dur = .5, vol = .2, filt = 'highpass', fq = 3000, fq2 = 0
   const bq = a.createBiquadFilter(); bq.type = filt; bq.frequency.setValueAtTime(fq, T); bq.Q.value = Q;
   if (fq2) bq.frequency.exponentialRampToValueAtTime(fq2, T + dur);
   const g = a.createGain(); env(g, T, dur, vol, att, rel);
-  s.connect(bq).connect(g).connect(master());
+  s.connect(bq).connect(g).connect(outNode());
   s.start(T); s.stop(T + dur + .05);
 }
 /* Cada receta suena y devuelve cuántos segundos dura */
 const SOUNDS = {
   pato()      { [0, .3, .6].forEach(t => { tone({ t, f: [330, 250], dur: .22, vol: .35, filt: 'bandpass', fq: 1100, Q: 3 }); tone({ t, type: 'square', f: [165, 125], dur: .22, vol: .1, filt: 'lowpass', fq: 900 }); }); return 1; },
   flamenco()  { [0, .36, .62, 1].forEach((t, i) => tone({ t, f: [520, 610, 480], dur: i === 3 ? .4 : .24, vol: .3, filt: 'bandpass', fq: 1400, Q: 4, am: .5, amR: 40 })); return 1.45; },
-  pelicano()  { [0, .45].forEach(t => tone({ t, f: [110, 92], dur: .35, vol: .45, filt: 'lowpass', fq: 600, am: .9, amR: 26 })); hiss({ t: .95, dur: .7, vol: .35, filt: 'lowpass', fq: 3000, fq2: 400, att: .01, rel: .5 }); return 1.7; },
+  pelicano()  { [0, .45].forEach(t => tone({ t, f: [220, 180], dur: .35, vol: .45, filt: 'lowpass', fq: 1200, am: .9, amR: 26 })); hiss({ t: .95, dur: .7, vol: .35, filt: 'lowpass', fq: 3000, fq2: 400, att: .01, rel: .5 }); return 1.7; },
   tucan()     { for (let i = 0; i < 4; i++) tone({ t: i * .28, f: [720, 560], dur: .18, vol: .35, filt: 'bandpass', fq: 1500, Q: 2, am: .9, amR: 45 }); return 1.15; },
   cacatua()   { [0, .8].forEach(t => { tone({ t, f: [1300, 1800, 1500], dur: .6, vol: .3, filt: 'bandpass', fq: 2200, Q: 1.5, vib: 60, vibR: 30 }); hiss({ t, dur: .55, vol: .07, fq: 2500 }); }); return 1.5; },
   guacamayo() { [[0, .42], [.5, .42], [.98, .3]].forEach(([t, d]) => tone({ t, f: [900, 1150, 700], dur: d, vol: .35, filt: 'bandpass', fq: 1600, Q: 2, am: .6, amR: 60, vib: 40, vibR: 20 })); return 1.35; },
@@ -908,18 +919,25 @@ const SOUNDS = {
                 [1.05, 1.2, 1.35].forEach(t => tone({ t, type: 'sine', f: [3000, 2500], dur: .1, vol: .2 })); return 1.5; },
   cisne()     { [0, .45].forEach(t => { tone({ t, type: 'triangle', f: [330, 350, 320], dur: .35, vol: .3 }); tone({ t, type: 'square', f: [330, 350, 320], dur: .35, vol: .12, filt: 'bandpass', fq: 900, Q: 3 }); });
                 hiss({ t: 1, dur: .5, vol: .25, filt: 'lowpass', fq: 900, att: .1, rel: .3 }); return 1.55; },
-  paloma()    { const c = (t, f, d) => tone({ t, type: 'sine', f, dur: d, vol: .4, am: .4, amR: 32, att: .04, rel: .1 });
+  paloma()    { const c = (t, f, d) => { tone({ t, type: 'sine', f, dur: d, vol: .4, am: .4, amR: 32, att: .04, rel: .1 }); tone({ t, type: 'triangle', f: f.map(x => x * 2), dur: d, vol: .15, am: .4, amR: 32, att: .04, rel: .1 }); };
                 [0, 1.1].forEach(o => { c(o, [400, 430], .2); c(o + .26, [430, 450], .18); c(o + .5, [470, 490, 340], .5); }); return 2.1; },
   martin()    { for (let i = 0; i < 14; i++) tone({ t: i * .065, type: 'square', f: [3300, 2800], dur: .035, vol: .2, filt: 'bandpass', fq: 3000, Q: 2, att: .003, rel: .02 }); return 1; },
-  buitre()    { hiss({ dur: .9, vol: .35, filt: 'bandpass', fq: 1800, Q: .8, att: .05, rel: .3 }); tone({ t: 1, f: [90, 78], dur: .35, vol: .45, filt: 'lowpass', fq: 450, am: .8, amR: 24 }); return 1.4; },
-  buho()      { const h = (t, f, d) => { tone({ t, type: 'sine', f, dur: d, vol: .5, att: .06, rel: .2, vib: 4, vibR: 6 }); tone({ t, type: 'triangle', f: f.map(x => x * 2), dur: d, vol: .06, att: .06, rel: .2 }); };
+  buitre()    { hiss({ dur: .9, vol: .35, filt: 'bandpass', fq: 1800, Q: .8, att: .05, rel: .3 }); tone({ t: 1, f: [180, 150], dur: .35, vol: .45, filt: 'lowpass', fq: 1000, am: .8, amR: 24 }); return 1.4; },
+  buho()      { const h = (t, f, d) => { tone({ t, type: 'sine', f, dur: d, vol: .5, att: .06, rel: .2, vib: 4, vibR: 6 }); tone({ t, type: 'triangle', f: f.map(x => x * 2), dur: d, vol: .22, att: .06, rel: .2 }); };
                 h(0, [390, 370], .4); h(.65, [410, 380], .25); h(1, [420, 360], .65); return 1.7; },
   iguana()    { hiss({ dur: .8, vol: .32, fq: 2500, att: .03, rel: .4 }); hiss({ t: 1, dur: .45, vol: .28, fq: 2800, att: .02, rel: .3 }); return 1.5; },
   pinguino()  { const b = (t, f, d, v = 0) => tone({ t, f, dur: d, vol: .32, filt: 'bandpass', fq: 1000, Q: 2, vib: v, vibR: 18 });
                 b(0, [500, 700], .25); b(.35, [650, 820, 600], .3); b(.75, [600, 900, 720, 500], .8, 25); return 1.6; },
-  pez()       { for (let i = 0; i < 9; i++) { const s = rand(250, 450); tone({ t: i * .13 + rand(0, .06), type: 'sine', f: [s, s * rand(2.2, 3)], dur: .08, vol: .35, att: .005, rel: .04 }); } return 1.35; }
+  pez()       { for (let i = 0; i < 9; i++) { const s = rand(420, 700); tone({ t: i * .13 + rand(0, .06), type: 'sine', f: [s, s * rand(2.2, 3)], dur: .08, vol: .35, att: .005, rel: .04 }); } return 1.35; }
 };
-function playAnimal(id) { if (muted || !SOUNDS[id] || !ac()) return 0; try { return SOUNDS[id](); } catch (e) { console.error(e); return 0; } }
+const GAIN = {"pato":3.6,"flamenco":8,"pelicano":1.73,"tucan":4.34,"cacatua":2.98,"guacamayo":4.52,"loro":1.97,"aguila":4.19,"cisne":3.05,"paloma":1.58,"martin":4.03,"buitre":1.73,"buho":1.19,"iguana":1.43,"pinguino":4.36,"pez":2.43};
+function playAnimal(id) {
+  if (muted || !SOUNDS[id]) return 0;
+  const a = ac(); if (!a) return 0;
+  const g = a.createGain(); g.gain.value = GAIN[id] || 1; g.connect(master());
+  animalOut = g;
+  try { return SOUNDS[id](); } catch (e) { console.error(e); return 0; } finally { animalOut = null; }
+}
 
 /* =========================================================
    Voz (speechSynthesis)
@@ -977,15 +995,35 @@ function parrotSay(t) {
 function hush() { if (hasTTS) try { speechSynthesis.cancel(); } catch (e) {} }
 
 /* Desbloquea audio y voz en iPhone con el primer toque */
-let unlocked = false;
+let unlocked = false, silentEl = null;
+function silentWavURL() {
+  const n = 4000, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+  const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  w(36, 'data'); v.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+/* En iPhone, el interruptor de silencio apaga Web Audio: se pide modo "reproducción" */
+function iosPlayback() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  if (isIOS && !silentEl) {
+    try { silentEl = new Audio(silentWavURL()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); silentEl.volume = .01; } catch (e) { silentEl = null; }
+  }
+  if (silentEl && silentEl.paused) silentEl.play().catch(() => {});
+}
 function unlock() {
-  if (unlocked) return; unlocked = true;
   const a = ac();
-  if (a) { const b = a.createBuffer(1, 1, 22050), s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start(0); }
+  iosPlayback();
+  if (unlocked || !a) return;
+  unlocked = true;
+  const b = a.createBuffer(1, 1, 22050), s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start(0);
   if (hasTTS) { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }
 }
-document.addEventListener('pointerdown', unlock, { once: false, passive: true });
-document.addEventListener('touchend', unlock, { passive: true });
+['touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlock, { passive: true, capture: true }));
 
 /* Botón silenciar */
 function renderMute() {
@@ -1032,7 +1070,7 @@ async function wakeLock(on) {
   } catch (e) { wl = null; }
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') { if (current === 'game') wakeLock(true); }
+  if (document.visibilityState === 'visible') { if (actx) ac(); if (current === 'game') wakeLock(true); }
   else hush();
 });
 
@@ -1171,7 +1209,7 @@ function showClue(first) {
   setMascot('#gameMascot', 'surprise');
   later(() => { if (G && G.phase === 'clue') setMascot('#gameMascot', 'think'); }, 650);
   sfx.pio();
-  if (isSound) speak(`Pista ${n}. ${SOUND_Q}`, 350, () => { if (G && G.phase === 'clue' && G.clues === n) playSound(); });
+  if (isSound) speak(`Pista ${n}. ${SOUND_Q}`, 350, () => { if (G && G.phase === 'clue' && G.clues === n) later(playSound, 250); });
   else speak(`${cheer} Pista ${n}. ${text}`, 350);
 }
 
@@ -1182,6 +1220,7 @@ function playSound() {
   const d = playAnimal(cur().id);
   const sb = $('#btnSound'); sb.classList.add('playing');
   setMascot('#gameMascot', 'surprise');
+  later(() => { if (actx && actx.state !== 'running') flashCheer('👆 Toca “Escuchar” para oír'); }, 600);
   later(() => { sb.classList.remove('playing'); if (G && G.phase === 'clue') setMascot('#gameMascot', 'think'); }, d * 1000 + 200);
 }
 $('#btnSound').addEventListener('click', playSound);
