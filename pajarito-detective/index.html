@@ -258,6 +258,16 @@ details.howto ol{margin:.5em 0 .2em 1.2em}
 .sbird svg{width:56px;height:56px;display:block;margin:0 auto}
 .res-actions{width:100%;display:flex;flex-direction:column;gap:12px;margin-top:auto;padding-top:8px}
 
+.soundbtn{align-self:center;margin:10px 0 4px;border:none;border-radius:999px;background:linear-gradient(180deg,#ffe680,#ffc93c);color:var(--ink);font-weight:700;font-size:1.15rem;padding:.45em 1.1em;box-shadow:0 5px 0 rgba(0,0,0,.15);display:flex;align-items:center;gap:.3em;transition:transform .08s;flex:none;white-space:nowrap}
+.soundbtn.big{font-size:1.4rem;padding:.55em 1.2em}
+.soundbtn:active{transform:translateY(3px) scale(.96)}
+.soundbtn[hidden]{display:none}
+.soundbtn.playing{animation:pulse .45s ease-in-out infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.08);box-shadow:0 0 0 12px rgba(255,201,60,.35)}}
+.bird-svg .nod{transform-box:fill-box;transform-origin:80% 80%}
+.flap .bird-svg .nod{animation:nod .3s ease-in-out infinite alternate}
+@keyframes nod{from{transform:translateY(0)}to{transform:translateY(-7px) rotate(-6deg)}}
+.home-actions{gap:12px}
 #confetti{position:fixed;inset:0;width:100%;height:100%;z-index:50;pointer-events:none}
 
 @media (max-height:690px){
@@ -266,7 +276,9 @@ details.howto ol{margin:.5em 0 .2em 1.2em}
   .ctrl-row .btn{min-height:58px;font-size:1.15rem}
   .btn.small{min-height:48px}
   .controls{gap:9px}
-  #home .mascot{width:min(46vw,200px)}
+  #home .mascot{width:min(36vw,160px)}
+  .home-actions .btn.big{min-height:66px;font-size:1.5rem}
+  .title{font-size:2.4rem}
   .dot{width:30px;height:30px}
 }
 @media (min-height:820px){
@@ -294,13 +306,15 @@ details.howto ol{margin:.5em 0 .2em 1.2em}
     <div class="hello">¡Hola, Aaroncito! 👋</div>
   </div>
   <div class="home-actions">
-    <button class="btn green big" id="btnPlay"><span class="emo">🔍</span> ¡A jugar!</button>
+    <button class="btn green big" id="btnPlay"><span class="emo">🔍</span> Jugar con pistas</button>
+    <button class="btn purple big" id="btnPlaySound"><span class="emo">🎵</span> Jugar con sonidos</button>
     <details class="howto">
       <summary>👨‍👩‍👦 ¿Cómo se juega?</summary>
       <ol>
-        <li>Pongan los muñecos de aves sobre la mesa.</li>
+        <li>Pongan los muñecos sobre la mesa.</li>
         <li>Marquen en la app cuáles tienen hoy.</li>
-        <li>El Pajarito Detective da pistas. Aaroncito busca el ave y la levanta.</li>
+        <li>El Pajarito Detective da pistas. Aaroncito busca el animal y lo levanta.</li>
+        <li>En <b>🎵 Jugar con sonidos</b>, la primera pista es el sonido del animal. Se puede volver a escuchar todas las veces que quieran.</li>
         <li>El adulto toca <b>“¡Lo encontró!”</b>. ¡Menos pistas = más estrellas!</li>
       </ol>
     </details>
@@ -311,17 +325,17 @@ details.howto ol{margin:.5em 0 .2em 1.2em}
 <section class="screen" id="select">
   <div class="top-row">
     <button class="iconbtn" id="selBack" aria-label="Volver">⬅️</button>
-    <h2>¿Qué aves tienen hoy?</h2>
+    <h2>¿Qué animales tienen hoy?</h2>
     <button class="iconbtn muteBtn" aria-label="Silenciar voz">🔊</button>
   </div>
-  <p class="sub">Toca las aves que están en la mesa 👇</p>
+  <p class="sub">Toca los que están en la mesa 👇</p>
   <div class="grid" id="grid"></div>
   <div class="sel-actions">
     <div class="sel-row">
       <button class="btn white small" id="selAll">✅ Todas</button>
       <button class="btn white small" id="selNone">⬜ Ninguna</button>
     </div>
-    <div class="warn" id="selWarn">Marca al menos 1 ave 🐦</div>
+    <div class="warn" id="selWarn">Marca al menos 1 animal 🐦</div>
     <button class="btn green big" id="btnStart">¡Empezar!</button>
   </div>
 </section>
@@ -346,6 +360,7 @@ details.howto ol{margin:.5em 0 .2em 1.2em}
       <div class="bubble-in">
         <span class="cnum" id="cnum">Pista 1</span>
         <div class="ctext" id="ctext">…</div>
+        <button class="soundbtn" id="btnSound" hidden><span>🎵</span> Escuchar el sonido</button>
         <div class="prev" id="prev"></div>
       </div>
     </div>
@@ -561,7 +576,77 @@ pato: `
   ${E(86, 74, 5.5)}${C(94, 86)}
   <path d="M66 80 Q40 76 36 88 Q40 98 68 94 Z" fill="#ffd23f"/>
   <path d="M38 88 Q52 90 66 88" fill="none" stroke-width="2.5"/>
-  <g class="wing"><path d="M110 118 Q148 106 164 130 Q142 156 112 148 Z" fill="#b5ab9e"/><path d="M128 128 l22 4 l-4 9 l-22 -4 Z" fill="#3a6ff7"/></g>`
+  <g class="wing"><path d="M110 118 Q148 106 164 130 Q142 156 112 148 Z" fill="#b5ab9e"/><path d="M128 128 l22 4 l-4 9 l-22 -4 Z" fill="#3a6ff7"/></g>`,
+
+buitre: `
+  ${BRANCH}
+  <path d="M124 150 L118 190 L152 190 L146 148 Z" fill="#2e2626"/>
+  <ellipse cx="128" cy="120" rx="44" ry="50" fill="#3d3333"/>
+  ${NECK('M102 98 Q 92 82 88 66', '#e88a7f', 10)}
+  <circle cx="84" cy="58" r="20" fill="#e8776b"/>
+  <path d="M88 42 q7 3 9 10 M78 42 q-4 4 -4 9" fill="none" stroke-width="2"/>
+  <path d="M66 54 Q50 54 48 72 Q54 66 60 68 Q68 66 70 60 Z" fill="#f4efe6"/>
+  ${E(86, 54, 5)}${C(92, 66)}
+  <path d="M78 96 l8 -10 l6 10 l8 -10 l6 10 l8 -10 l6 10 l6 -8 Q108 112 78 96 Z" fill="#ddd2c4"/>
+  <g class="wing"><path d="M120 86 Q172 92 170 154 Q140 158 114 124 Z" fill="#2a2222"/><path d="M140 118 L166 130 M134 132 L162 146" fill="none" stroke="#7a6c6c" stroke-width="2.5"/></g>
+  ${TOES(112, 166)}${TOES(136, 166)}`,
+
+buho: `
+  ${BRANCH}
+  <path d="M58 72 L48 30 L84 58 Z" fill="#8a5a30"/>
+  <path d="M142 72 L152 30 L116 58 Z" fill="#8a5a30"/>
+  <ellipse cx="100" cy="112" rx="52" ry="58" fill="#a0703f"/>
+  <ellipse cx="100" cy="134" rx="32" ry="32" fill="#f1dcb8" stroke="none"/>
+  <path d="M86 124 l4 5 l4 -5 M106 124 l4 5 l4 -5 M96 138 l4 5 l4 -5 M84 146 l4 5 l4 -5 M108 146 l4 5 l4 -5" fill="none" stroke="#a0703f" stroke-width="2.5"/>
+  <ellipse cx="78" cy="84" rx="23" ry="22" fill="#f1dcb8"/><ellipse cx="122" cy="84" rx="23" ry="22" fill="#f1dcb8"/>
+  <circle cx="78" cy="84" r="15" fill="#ffc93c"/><circle cx="122" cy="84" r="15" fill="#ffc93c"/>
+  ${E(78, 84, 8.5)}${E(122, 84, 8.5)}
+  <path d="M93 96 L107 96 L100 110 Z" fill="#e8a33c"/>
+  <g class="wing"><path d="M50 102 Q34 134 56 164 Q70 138 64 104 Z" fill="#8a5a30"/></g>
+  <g class="wing r"><path d="M150 102 Q166 134 144 164 Q130 138 136 104 Z" fill="#8a5a30"/></g>
+  ${TOES(86, 168, '#e8a33c')}${TOES(114, 168, '#e8a33c')}`,
+
+iguana: `
+  <path d="M6 186 Q30 154 80 156 Q140 150 196 186 Z" fill="#c2b2a3"/>
+  <path d="M140 130 Q192 136 190 110 Q188 92 172 98 Q182 106 178 118 Q170 132 140 146 Z" fill="#5cb85c"/>
+  <path d="M74 120 l6 -14 l6 12 l6 -14 l6 12 l6 -14 l6 12 l6 -14 l6 12 l6 -12 l6 12 Z" fill="#3e9e45"/>
+  <path d="M86 146 L80 170 M80 170 l-9 2 M80 170 l-4 7 M80 170 l3 7" fill="none" stroke="#3e9e45" stroke-width="7"/>
+  <path d="M130 146 L138 170 M138 170 l-6 6 M138 170 l2 7 M138 170 l9 2" fill="none" stroke="#3e9e45" stroke-width="7"/>
+  <ellipse cx="110" cy="134" rx="44" ry="20" fill="#6ccf6a"/>
+  <path d="M164 128 l3 10 M176 122 l4 9" fill="none" stroke="#3e9e45" stroke-width="3"/>
+  <g class="nod">
+    <path d="M50 128 Q50 152 70 148 Q78 138 74 126 Z" fill="#9be08f"/>
+    <path d="M26 118 Q32 94 60 96 Q82 98 84 114 Q82 128 60 130 Q36 132 26 118 Z" fill="#6ccf6a"/>
+    <circle cx="74" cy="118" r="5" fill="#b6f0a8"/>
+    <circle cx="58" cy="107" r="8" fill="#ffb347" stroke="none"/>
+    ${E(58, 107, 5)}
+    <path d="M28 118 Q42 123 54 120" fill="none" stroke-width="2.5"/>
+  </g>`,
+
+pinguino: `
+  <path d="M72 180 Q84 168 98 180 Z M102 180 Q116 168 128 180 Z" fill="#ffa3b5"/>
+  <g class="wing"><path d="M62 92 Q34 122 44 152 Q60 132 68 106 Z" fill="#2b2b3a"/></g>
+  <g class="wing r"><path d="M138 92 Q166 122 156 152 Q140 132 132 106 Z" fill="#2b2b3a"/></g>
+  <ellipse cx="100" cy="110" rx="44" ry="68" fill="#2f3140"/>
+  <path d="M70 102 Q100 88 130 102 Q138 152 100 176 Q62 152 70 102 Z" fill="#fff"/>
+  <path d="M70 110 Q100 96 130 110 L128 120 Q100 106 72 120 Z" fill="#2f3140"/>
+  <path d="M62 88 Q58 48 100 42 Q142 48 138 88 Q134 62 100 56 Q66 62 62 88 Z" fill="#fff"/>
+  <ellipse cx="100" cy="82" rx="13" ry="6" fill="#ffa3b5" stroke="none"/>
+  ${E(86, 70, 5.5)}${E(114, 70, 5.5)}
+  <path d="M91 78 L109 78 L100 96 Z" fill="#2b2233"/>
+  ${C(76, 84)}${C(124, 84)}`,
+
+pez: `
+  <circle cx="30" cy="72" r="7" fill="#d6f1ff"/><circle cx="22" cy="50" r="5" fill="#d6f1ff"/><circle cx="32" cy="30" r="3.5" fill="#d6f1ff"/>
+  <path d="M146 100 L190 70 Q178 100 190 130 Z" fill="#ffd95a"/>
+  <path d="M84 70 Q104 4 142 12 Q132 50 138 84 Z" fill="#ffd95a"/>
+  <path d="M84 130 Q104 196 142 188 Q132 150 138 116 Z" fill="#ffd95a"/>
+  <path d="M42 100 Q70 54 120 60 Q158 70 158 100 Q158 130 120 140 Q70 146 42 100 Z" fill="#fff3b8"/>
+  <path d="M86 62 Q78 100 86 140 M118 58 Q110 100 118 142" fill="none" stroke="#2b2233" stroke-width="7"/>
+  <path d="M104 30 Q100 50 104 64 M104 136 Q100 160 104 176" fill="none" stroke="#2b2233" stroke-width="5"/>
+  <circle cx="62" cy="92" r="9" fill="#fff"/>${E(62, 92, 5.5)}
+  <path d="M43 101 q5 5 10 2" fill="none" stroke-width="2.5"/>
+  <g class="wing"><path d="M94 106 Q112 98 120 112 Q106 120 94 106 Z" fill="#ffc93c"/></g>`
 };
 
 /* =========================================================
@@ -633,7 +718,37 @@ const BIRDS = [
     'Me gusta nadar en las lagunas y meter la cabeza al agua.',
     'Tengo el pico ancho y aplanado.',
     '¡Hago cuac, cuac!'],
-    fact:'¿Sabías que el agua no moja las plumas del pato porque tienen un aceite especial?' }
+    fact:'¿Sabías que el agua no moja las plumas del pato porque tienen un aceite especial?' },
+  { id:'buitre', name:'Buitre', art:'el', clues:[
+    'Vuelo en círculos muy alto, casi sin mover las alas.',
+    'Como animales que ya se murieron, ¡así limpio la naturaleza!',
+    'Tengo plumas oscuras y un collar de plumas en el cuello.',
+    'Mi cabeza es peladita, ¡no tiene plumas!'],
+    fact:'¿Sabías que el buitre tiene la cabeza pelada para no ensuciarse cuando come?' },
+  { id:'buho', name:'Búho', art:'el', clues:[
+    'Duermo de día y salgo de noche.',
+    'Puedo girar la cabeza casi toda la vuelta.',
+    'Tengo los ojos grandotes, redondos y amarillos.',
+    'Hago uuu-uuu en la noche oscura.'],
+    fact:'¿Sabías que el búho vuela sin hacer nada de ruido?' },
+  { id:'iguana', name:'Iguana', art:'la', clues:[
+    'Me encanta echarme al sol para calentarme.',
+    'Si me agarran de la cola, ¡se me puede soltar!',
+    'Tengo escamas y puntitas en la espalda.',
+    'Soy verde, con cuatro patas y cola larga. ¡No soy un ave!'],
+    fact:'¿Sabías que la iguana puede aguantar bajo el agua casi media hora?' },
+  { id:'pinguino', name:'Pingüino', art:'el', clues:[
+    'Vivo en el mar frío, ¡y también en las playas del Perú!',
+    'Tengo alas, pero no puedo volar.',
+    'Nado rapidísimo debajo del agua.',
+    'Camino como bailando, vestido de negro y blanco.'],
+    fact:'¿Sabías que en el Perú vive el pingüino de Humboldt, y su grito suena como un burrito?' },
+  { id:'pez', name:'Pez ángel', art:'el', clues:[
+    'Vivo en el agua y nunca salgo de ella.',
+    'Respiro con branquias, ¡no soy un ave!',
+    'Mi cuerpo es plano y tengo aletas largas como alas.',
+    'Soy un pez con rayas y tengo nombre de angelito.'],
+    fact:'¿Sabías que el papá y la mamá del pez ángel cuidan juntos a sus huevitos?' }
 ];
 BIRDS.forEach(b => b.svg = svgWrap(ART[b.id]));
 const byId = id => BIRDS.find(b => b.id === id);
@@ -711,7 +826,7 @@ function chirp(t0, f1, f2, dur, vol = .18, type = 'sine') {
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.02, dur / 3));
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination);
+  o.connect(g).connect(master());
   o.start(t); o.stop(t + dur + .02);
 }
 function note(t0, f, dur, vol = .12, type = 'triangle') {
@@ -723,7 +838,7 @@ function note(t0, f, dur, vol = .12, type = 'triangle') {
   g.gain.exponentialRampToValueAtTime(vol, t + .02);
   g.gain.setValueAtTime(vol, t + dur * .6);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination);
+  o.connect(g).connect(master());
   o.start(t); o.stop(t + dur + .02);
 }
 const sfx = {
@@ -738,6 +853,73 @@ const sfx = {
   sad()    { if (muted) return; note(0, 392, .3, .1); note(.3, 349.2, .3, .1); note(.6, 311.1, .6, .1); },
   medal()  { if (muted) return; [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568].forEach((f, i) => note(i * .1, f, .3, .1)); }
 };
+
+/* ---------- Sonidos de cada animal (sintetizados) ---------- */
+let bus = null, noiseBuf = null;
+function master() { const a = ac(); if (!bus) { bus = a.createGain(); bus.connect(a.destination); } return bus; }
+function stopSounds() { if (bus) { try { bus.disconnect(); } catch (e) {} bus = null; } }
+function env(g, T, dur, vol, att, rel) {
+  g.gain.setValueAtTime(0.0001, T);
+  g.gain.exponentialRampToValueAtTime(vol, T + att);
+  g.gain.setValueAtTime(vol, Math.max(T + att, T + dur - rel));
+  g.gain.exponentialRampToValueAtTime(0.0001, T + dur);
+}
+function lfo(a, T, dur, rate, depth, param) {
+  const l = a.createOscillator(), lg = a.createGain();
+  l.frequency.value = rate; lg.gain.value = depth;
+  l.connect(lg).connect(param); l.start(T); l.stop(T + dur + .05);
+}
+function tone({ t = 0, type = 'sawtooth', f = [440], dur = .3, vol = .2, filt = null, fq = 1200, Q = 1, vib = 0, vibR = 6, am = 0, amR = 25, att = .015, rel = .06 }) {
+  const a = ac(); if (!a) return;
+  const T = a.currentTime + t;
+  const o = a.createOscillator(); o.type = type;
+  o.frequency.setValueAtTime(f[0], T);
+  for (let i = 1; i < f.length; i++) o.frequency.linearRampToValueAtTime(f[i], T + dur * i / (f.length - 1));
+  if (vib) lfo(a, T, dur, vibR, vib, o.frequency);
+  let last = o;
+  if (filt) { const bq = a.createBiquadFilter(); bq.type = filt; bq.frequency.value = fq; bq.Q.value = Q; last.connect(bq); last = bq; }
+  if (am) { const ag = a.createGain(); ag.gain.value = 1 - am / 2; lfo(a, T, dur, amR, am / 2, ag.gain); last.connect(ag); last = ag; }
+  const g = a.createGain(); env(g, T, dur, vol, att, rel);
+  last.connect(g).connect(master());
+  o.start(T); o.stop(T + dur + .05);
+}
+function hiss({ t = 0, dur = .5, vol = .2, filt = 'highpass', fq = 3000, fq2 = 0, Q = .7, att = .04, rel = .2 }) {
+  const a = ac(); if (!a) return;
+  if (!noiseBuf) { noiseBuf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const T = a.currentTime + t;
+  const s = a.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+  const bq = a.createBiquadFilter(); bq.type = filt; bq.frequency.setValueAtTime(fq, T); bq.Q.value = Q;
+  if (fq2) bq.frequency.exponentialRampToValueAtTime(fq2, T + dur);
+  const g = a.createGain(); env(g, T, dur, vol, att, rel);
+  s.connect(bq).connect(g).connect(master());
+  s.start(T); s.stop(T + dur + .05);
+}
+/* Cada receta suena y devuelve cuántos segundos dura */
+const SOUNDS = {
+  pato()      { [0, .3, .6].forEach(t => { tone({ t, f: [330, 250], dur: .22, vol: .35, filt: 'bandpass', fq: 1100, Q: 3 }); tone({ t, type: 'square', f: [165, 125], dur: .22, vol: .1, filt: 'lowpass', fq: 900 }); }); return 1; },
+  flamenco()  { [0, .36, .62, 1].forEach((t, i) => tone({ t, f: [520, 610, 480], dur: i === 3 ? .4 : .24, vol: .3, filt: 'bandpass', fq: 1400, Q: 4, am: .5, amR: 40 })); return 1.45; },
+  pelicano()  { [0, .45].forEach(t => tone({ t, f: [110, 92], dur: .35, vol: .45, filt: 'lowpass', fq: 600, am: .9, amR: 26 })); hiss({ t: .95, dur: .7, vol: .35, filt: 'lowpass', fq: 3000, fq2: 400, att: .01, rel: .5 }); return 1.7; },
+  tucan()     { for (let i = 0; i < 4; i++) tone({ t: i * .28, f: [720, 560], dur: .18, vol: .35, filt: 'bandpass', fq: 1500, Q: 2, am: .9, amR: 45 }); return 1.15; },
+  cacatua()   { [0, .8].forEach(t => { tone({ t, f: [1300, 1800, 1500], dur: .6, vol: .3, filt: 'bandpass', fq: 2200, Q: 1.5, vib: 60, vibR: 30 }); hiss({ t, dur: .55, vol: .07, fq: 2500 }); }); return 1.5; },
+  guacamayo() { [[0, .42], [.5, .42], [.98, .3]].forEach(([t, d]) => tone({ t, f: [900, 1150, 700], dur: d, vol: .35, filt: 'bandpass', fq: 1600, Q: 2, am: .6, amR: 60, vib: 40, vibR: 20 })); return 1.35; },
+  loro()      { tone({ type: 'sine', f: [1200, 2500], dur: .22, vol: .25 }); tone({ t: .28, type: 'sine', f: [2500, 1500], dur: .25, vol: .25 });
+                if (hasTTS) later(() => parrotSay('¡Hola! ¡Hola!'), 650); else SOUNDS.guacamayo(); return 2.1; },
+  aguila()    { tone({ f: [2500, 3000, 2200], dur: .9, vol: .22, filt: 'bandpass', fq: 2800, Q: 3, vib: 90, vibR: 9 }); hiss({ dur: .9, vol: .05, fq: 3500 });
+                [1.05, 1.2, 1.35].forEach(t => tone({ t, type: 'sine', f: [3000, 2500], dur: .1, vol: .2 })); return 1.5; },
+  cisne()     { [0, .45].forEach(t => { tone({ t, type: 'triangle', f: [330, 350, 320], dur: .35, vol: .3 }); tone({ t, type: 'square', f: [330, 350, 320], dur: .35, vol: .12, filt: 'bandpass', fq: 900, Q: 3 }); });
+                hiss({ t: 1, dur: .5, vol: .25, filt: 'lowpass', fq: 900, att: .1, rel: .3 }); return 1.55; },
+  paloma()    { const c = (t, f, d) => tone({ t, type: 'sine', f, dur: d, vol: .4, am: .4, amR: 32, att: .04, rel: .1 });
+                [0, 1.1].forEach(o => { c(o, [400, 430], .2); c(o + .26, [430, 450], .18); c(o + .5, [470, 490, 340], .5); }); return 2.1; },
+  martin()    { for (let i = 0; i < 14; i++) tone({ t: i * .065, type: 'square', f: [3300, 2800], dur: .035, vol: .2, filt: 'bandpass', fq: 3000, Q: 2, att: .003, rel: .02 }); return 1; },
+  buitre()    { hiss({ dur: .9, vol: .35, filt: 'bandpass', fq: 1800, Q: .8, att: .05, rel: .3 }); tone({ t: 1, f: [90, 78], dur: .35, vol: .45, filt: 'lowpass', fq: 450, am: .8, amR: 24 }); return 1.4; },
+  buho()      { const h = (t, f, d) => { tone({ t, type: 'sine', f, dur: d, vol: .5, att: .06, rel: .2, vib: 4, vibR: 6 }); tone({ t, type: 'triangle', f: f.map(x => x * 2), dur: d, vol: .06, att: .06, rel: .2 }); };
+                h(0, [390, 370], .4); h(.65, [410, 380], .25); h(1, [420, 360], .65); return 1.7; },
+  iguana()    { hiss({ dur: .8, vol: .32, fq: 2500, att: .03, rel: .4 }); hiss({ t: 1, dur: .45, vol: .28, fq: 2800, att: .02, rel: .3 }); return 1.5; },
+  pinguino()  { const b = (t, f, d, v = 0) => tone({ t, f, dur: d, vol: .32, filt: 'bandpass', fq: 1000, Q: 2, vib: v, vibR: 18 });
+                b(0, [500, 700], .25); b(.35, [650, 820, 600], .3); b(.75, [600, 900, 720, 500], .8, 25); return 1.6; },
+  pez()       { for (let i = 0; i < 9; i++) { const s = rand(250, 450); tone({ t: i * .13 + rand(0, .06), type: 'sine', f: [s, s * rand(2.2, 3)], dur: .08, vol: .35, att: .005, rel: .04 }); } return 1.35; }
+};
+function playAnimal(id) { if (muted || !SOUNDS[id] || !ac()) return 0; try { return SOUNDS[id](); } catch (e) { console.error(e); return 0; } }
 
 /* =========================================================
    Voz (speechSynthesis)
@@ -762,19 +944,35 @@ function pickVoice() {
   voice = best;
 }
 if (hasTTS) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function speak(text, delay = 0) {
+function speak(text, delay = 0, after = null) {
   lastSpoken = text;
-  if (!hasTTS || muted) return;
+  if (!hasTTS || muted) { if (after) later(after, delay + 300); return; }
   const go = () => {
+    let done = false;
+    const fin = () => { if (done) return; done = true; if (after) after(); };
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'es-PE';
       u.rate = .85; u.pitch = 1.25; u.volume = 1;
+      if (after) {
+        u.onend = fin;
+        u.onerror = e => { if (e && /interrupted|canceled/.test(e.error)) { done = true; return; } fin(); };
+        later(fin, text.length * 95 + 1500);
+      }
       speechSynthesis.speak(u);
-    } catch (e) {}
+    } catch (e) { fin(); }
   };
   delay ? later(go, delay) : go();
+}
+function parrotSay(t) {
+  if (muted || !hasTTS) return;
+  try {
+    const u = new SpeechSynthesisUtterance(t);
+    if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'es-PE';
+    u.pitch = 2; u.rate = 1.35;
+    speechSynthesis.speak(u);
+  } catch (e) {}
 }
 function hush() { if (hasTTS) try { speechSynthesis.cancel(); } catch (e) {} }
 
@@ -795,7 +993,7 @@ function renderMute() {
 }
 $$('.muteBtn').forEach(b => b.addEventListener('click', () => {
   muted = !muted; store.set('muted', muted); renderMute();
-  if (muted) hush(); else { sfx.pop(); speak('¡Hola! Ya puedo hablar.'); }
+  if (muted) { hush(); stopSounds(); } else { sfx.pop(); speak('¡Hola! Ya puedo hablar.'); }
 }));
 
 /* =========================================================
@@ -847,10 +1045,10 @@ function renderRecord() {
 }
 $('#homeMascot').innerHTML = MASCOT_SVG;
 $('#gameMascot').innerHTML = MASCOT_SVG;
-$('#btnPlay').addEventListener('click', () => {
-  sfx.pop();
-  openSelect();
-});
+let mode = store.get('mode', 'pistas');
+function choose(m) { mode = m; store.set('mode', m); sfx.pop(); openSelect(); }
+$('#btnPlay').addEventListener('click', () => choose('pistas'));
+$('#btnPlaySound').addEventListener('click', () => choose('sonidos'));
 
 /* =========================================================
    Elegir aves
@@ -866,18 +1064,18 @@ function renderSelect() {
 function updateStart() {
   const n = sel.size, btn = $('#btnStart');
   btn.disabled = n === 0;
-  btn.innerHTML = n ? `<span class="emo">🚀</span> ¡Empezar! <small style="font-size:.7em;opacity:.9">(${n} ${n === 1 ? 'ave' : 'aves'})</small>` : '¡Empezar!';
+  btn.innerHTML = n ? `<span class="emo">${mode === 'sonidos' ? '🎵' : '🔍'}</span> ¡Empezar! <small style="font-size:.7em;opacity:.9">(${n})</small>` : '¡Empezar!';
   $('#selWarn').style.display = n ? 'none' : 'block';
 }
 function openSelect() {
   renderSelect(); show('select');
-  speak('¿Qué aves tienen hoy? Toca las que están en la mesa.');
+  speak('¿Qué animales tienen hoy? Toca los que están en la mesa.');
 }
 $('#grid').addEventListener('click', e => {
   const c = e.target.closest('.card'); if (!c) return;
   const id = c.dataset.id, b = byId(id);
   if (sel.has(id)) { sel.delete(id); sfx.pop(); }
-  else { sel.add(id); sfx.pio(); speak(b.name); }
+  else { sel.add(id); hush(); stopSounds(); const d = playAnimal(id); speak(b.name, d ? d * 1000 + 150 : 0); }
   c.classList.toggle('on', sel.has(id));
   c.setAttribute('aria-pressed', sel.has(id));
   saveSel(); updateStart();
@@ -896,8 +1094,11 @@ const cur = () => G.round[G.idx];
 
 function startRound() {
   clearTimers(); hush();
-  const pool = shuffle(BIRDS.filter(b => sel.has(b.id)));
-  G = { round: pool.slice(0, ROUND_SIZE), idx: 0, clues: 0, score: 0, shown: 0, results: [], phase: 'banner' };
+  stopSounds();
+  const lastIds = store.get('last', []);
+  const pool = shuffle(BIRDS.filter(b => sel.has(b.id))).sort((x, y) => lastIds.includes(x.id) - lastIds.includes(y.id));
+  G = { mode, round: pool.slice(0, ROUND_SIZE), idx: 0, clues: 0, score: 0, shown: 0, results: [], phase: 'banner' };
+  store.set('last', G.round.map(b => b.id));
   $('#overlay').classList.remove('on');
   show('game');
   renderScore(false);
@@ -923,48 +1124,78 @@ function renderClueUI() {
   disarmGiveup();
 }
 
+/* En modo sonidos la pista 1 es el sonido (null) y luego las 3 pistas más fáciles */
+const SOUND_Q = '¡Escucha! ¿Quién hace este sonido?';
+function clueText(b, n) { return G.mode === 'sonidos' && n === 1 ? null : b.clues[n - 1]; }
+const buscalo = b => b.art === 'la' ? 'Búscala' : 'Búscalo';
+
 function nextBird() {
   G.clues = 0; G.phase = 'banner';
+  stopSounds();
   renderScore(false);
   renderClueUI();
   $('#cheer').textContent = '';
   $('#cnum').textContent = '🔎';
-  $('#ctext').textContent = '¿Qué ave será…?';
+  $('#ctext').textContent = '¿Quién será…?';
   $('#prev').innerHTML = '';
+  $('#btnSound').hidden = true;
   setMascot('#gameMascot', 'surprise');
   const bn = $('#banner'), bi = $('#bannerIn');
-  bi.innerHTML = `<span class="bq">❓</span><div class="bt">¡Ave misteriosa!</div><div class="bn">${G.idx + 1} de ${G.round.length}</div>`;
+  bi.innerHTML = `<span class="bq">${G.mode === 'sonidos' ? '🎵' : '❓'}</span><div class="bt">¡Animal misterioso!</div><div class="bn">${G.idx + 1} de ${G.round.length}</div>`;
   bn.classList.remove('on'); void bn.offsetWidth; bn.classList.add('on');
   bi.style.animation = 'none'; void bi.offsetWidth; bi.style.animation = '';
   sfx.pio();
   later(() => { bn.classList.remove('on'); G.phase = 'clue'; showClue(true); }, 1450);
 }
 
+function flashCheer(t) { const ch = $('#cheer'); ch.textContent = t; ch.classList.remove('pop'); void ch.offsetWidth; ch.classList.add('pop'); }
+
 function showClue(first) {
   if (G.clues >= 4) return;
   G.clues++;
-  const b = cur(), n = G.clues, text = b.clues[n - 1];
-  const cheer = first ? '¡Ave misteriosa!' : pick(CHEERS_CLUE);
-  const ch = $('#cheer'); ch.textContent = cheer; ch.classList.remove('pop'); void ch.offsetWidth; ch.classList.add('pop');
-  $('#cnum').textContent = `Pista ${n}`;
-  const ct = $('#ctext'); ct.textContent = text; ct.classList.remove('pop'); void ct.offsetWidth; ct.classList.add('pop');
-  $('#prev').innerHTML = b.clues.slice(0, n - 1).map((c, i) => `<div><b>${i + 1}.</b> ${c}</div>`).join('');
+  const b = cur(), n = G.clues, text = clueText(b, n), isSound = text === null;
+  const cheer = first ? (G.mode === 'sonidos' ? '¡Escucha bien!' : '¡Animal misterioso!') : pick(CHEERS_CLUE);
+  flashCheer(isSound && muted ? '🔇 ¡Activa el sonido!' : cheer);
+  $('#cnum').textContent = isSound ? `Pista ${n} 🎵` : `Pista ${n}`;
+  const ct = $('#ctext'); ct.textContent = isSound ? SOUND_Q : text; ct.classList.remove('pop'); void ct.offsetWidth; ct.classList.add('pop');
+  $('#prev').innerHTML = Array.from({ length: n - 1 }, (_, i) => {
+    const t = clueText(b, i + 1);
+    return `<div><b>${i + 1}.</b> ${t === null ? '🎵 El sonido del animal' : t}</div>`;
+  }).join('');
+  const sb = $('#btnSound');
+  sb.hidden = G.mode !== 'sonidos';
+  sb.classList.toggle('big', isSound);
+  sb.innerHTML = isSound ? '<span>▶️</span> Escuchar otra vez' : '<span>🎵</span> Escuchar el sonido';
   $('.bubble-in').scrollTop = 0;
   renderClueUI();
   setMascot('#gameMascot', 'surprise');
   later(() => { if (G && G.phase === 'clue') setMascot('#gameMascot', 'think'); }, 650);
   sfx.pio();
-  speak(`${cheer} Pista ${n}. ${text}`, 350);
+  if (isSound) speak(`Pista ${n}. ${SOUND_Q}`, 350, () => { if (G && G.phase === 'clue' && G.clues === n) playSound(); });
+  else speak(`${cheer} Pista ${n}. ${text}`, 350);
 }
 
-$('#btnClue').addEventListener('click', () => { if (G && G.phase === 'clue' && G.clues < 4) showClue(false); });
+function playSound() {
+  if (!G || G.phase !== 'clue') return;
+  if (muted) { flashCheer('🔇 ¡Activa el sonido arriba!'); return; }
+  hush(); stopSounds();
+  const d = playAnimal(cur().id);
+  const sb = $('#btnSound'); sb.classList.add('playing');
+  setMascot('#gameMascot', 'surprise');
+  later(() => { sb.classList.remove('playing'); if (G && G.phase === 'clue') setMascot('#gameMascot', 'think'); }, d * 1000 + 200);
+}
+$('#btnSound').addEventListener('click', playSound);
+
+$('#btnClue').addEventListener('click', () => { if (G && G.phase === 'clue' && G.clues < 4) { stopSounds(); showClue(false); } });
 $('#btnRepeat').addEventListener('click', () => {
   if (!G || G.phase !== 'clue' || !G.clues) return;
-  const b = cur();
+  const t = clueText(cur(), G.clues);
+  if (t === null) { playSound(); return; }
+  stopSounds();
   setMascot('#gameMascot', 'surprise');
   later(() => { if (G && G.phase === 'clue') setMascot('#gameMascot', 'think'); }, 650);
   sfx.pio();
-  speak(`Pista ${G.clues}. ${b.clues[G.clues - 1]}`, 250);
+  speak(`Pista ${G.clues}. ${t}`, 250);
 });
 $('#btnFound').addEventListener('click', () => { if (G && G.phase === 'clue') found(); });
 
@@ -990,6 +1221,7 @@ $('#btnGiveup').addEventListener('click', () => {
 
 function found() {
   G.phase = 'reveal';
+  hush(); stopSounds();
   const b = cur(), stars = 5 - G.clues;
   G.score += stars;
   G.results.push({ id: b.id, stars });
@@ -999,13 +1231,16 @@ function found() {
   openReveal(b, true, stars, cheer);
   confetti(160);
   sfx.fanfare();
-  later(sfx.bird, 850);
-  speak(`${cheer} ¡Es ${b.art} ${b.name.toLowerCase()}! ${b.fact}`, 1500);
+  later(() => {
+    const d = playAnimal(b.id);
+    speak(`${cheer} ¡Es ${b.art} ${b.name.toLowerCase()}! ${b.fact}`, d * 1000 + 300);
+  }, 950);
   flyStars();
 }
 
 function giveUp() {
   G.phase = 'reveal';
+  hush(); stopSounds();
   const b = cur();
   G.results.push({ id: b.id, stars: 0 });
   renderClueUI();
@@ -1013,7 +1248,10 @@ function giveUp() {
   setMascot('#gameMascot', 'surprise');
   openReveal(b, false, 0, cheer);
   sfx.sad();
-  speak(`${cheer} Era ${b.art} ${b.name.toLowerCase()}. ¡Búscalo en la mesa!`, 700);
+  later(() => {
+    const d = playAnimal(b.id);
+    speak(`${cheer} Era ${b.art} ${b.name.toLowerCase()}. ¡${buscalo(b)} en la mesa!`, d * 1000 + 300);
+  }, 1100);
 }
 
 function openReveal(b, ok, stars, cheer) {
@@ -1028,8 +1266,8 @@ function openReveal(b, ok, stars, cheer) {
     ${ok
       ? `<div class="rstars" id="rstars">${[1, 2, 3, 4].map(i => `<span class="rs ${i <= stars ? 'on' : 'off'}" style="animation-delay:${.25 + i * .12}s">⭐</span>`).join('')}</div>
          <div class="fact">💡 ${b.fact}</div>`
-      : `<div class="fact">👀 ¡Búscalo en la mesa!<br>Esta vez sin estrellas, ¡la próxima sí!</div>`}
-    <button class="btn ${last ? 'pink' : 'blue'}" id="btnNext" disabled>${last ? '🏅 Ver mi medalla' : 'Siguiente ave ➜'}</button>`;
+      : `<div class="fact">👀 ¡${buscalo(b)} en la mesa!<br>Esta vez sin estrellas, ¡la próxima sí!</div>`}
+    <button class="btn ${last ? 'pink' : 'blue'}" id="btnNext" disabled>${last ? '🏅 Ver mi medalla' : 'Siguiente ➜'}</button>`;
   $('#overlay').classList.add('on');
   later(() => { const n = $('#btnNext'); if (n) n.disabled = false; }, 1100);
   $('#btnNext').addEventListener('click', nextFromReveal);
@@ -1038,7 +1276,7 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 function nextFromReveal() {
   if (!G || G.phase !== 'reveal') return;
-  hush(); clearTimers();
+  hush(); clearTimers(); stopSounds();
   $$('.flystar').forEach(f => f.remove());
   $('#overlay').classList.remove('on');
   G.shown = G.score;
@@ -1096,7 +1334,7 @@ $('#btnHome').addEventListener('click', () => {
   leaveGame(); show('home');
 });
 function leaveGame() {
-  clearTimers(); hush();
+  clearTimers(); hush(); stopSounds();
   $('#overlay').classList.remove('on');
   $('#banner').classList.remove('on');
   $$('.flystar').forEach(f => f.remove());
